@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mo7md2001.github.io/diyar/sitemap.xml
