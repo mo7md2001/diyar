@@ -6,17 +6,25 @@
 <title>شقة 120 م² — 3 غرف — رواق النرجس — ديار</title>
 <meta name="description" content="شقة 120 م² — 3 غرف في رواق النرجس: السعر والمساحة وخطة السداد وحاسبة التقسيط.">
 <link rel="canonical" href="https://mo7md2001.github.io/diyar/projects/riwaq-narges/units/u1/">
-<meta property="og:type" content="website">
+<meta property="og:type" content="article">
 <meta property="og:site_name" content="ديار">
 <meta property="og:locale" content="ar_EG">
 <meta property="og:title" content="شقة 120 م² — 3 غرف — رواق النرجس — ديار">
 <meta property="og:description" content="شقة 120 م² — 3 غرف في رواق النرجس: السعر والمساحة وخطة السداد وحاسبة التقسيط.">
 <meta property="og:url" content="https://mo7md2001.github.io/diyar/projects/riwaq-narges/units/u1/">
 <meta property="og:image" content="https://mo7md2001.github.io/diyar/assets/og.png">
+<meta property="og:image:url" content="https://mo7md2001.github.io/diyar/assets/og.png">
+<meta property="og:image:secure_url" content="https://mo7md2001.github.io/diyar/assets/og.png">
+<meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="ديار — شقة 120 م²">
 <meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://mo7md2001.github.io/diyar/assets/og.png">
+<meta name="twitter:image:alt" content="ديار — شقة 120 م²">
 <meta name="theme-color" content="#0c1714">
+<link rel="icon" type="image/svg+xml" href="../../../../assets/favicon.svg">
+<link rel="apple-touch-icon" href="../../../../assets/apple-touch-icon.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c1714'/%3E%3Cpath d='M7 23V14l9-6 9 6v9' stroke='%23e8e2d4' stroke-width='2.2' fill='none' stroke-linejoin='round'/%3E%3Cpath d='M12 23v-6h8v6' stroke='%232b8a72' stroke-width='2.2' fill='none'/%3E%3C/svg%3E">
 <link rel="preload" href="../../../../assets/fonts/amiri-700.woff2" as="font" type="font/woff2" crossorigin>
 <style>@font-face{
@@ -546,6 +554,13 @@ textarea.inp{min-height:92px;resize:vertical}
 .cmp-row b a{text-decoration:underline;text-decoration-color:var(--line)}
 .cmp-card-foot{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
 .cmp-card-foot .btn{width:100%}
+
+/* bank finance calculator */
+.calc-hint{font-size:12.5px;color:var(--muted);line-height:1.7;margin:2px 0 0;padding-top:10px;border-top:1px solid var(--line)}
+#pf-eq{font-size:12px;line-height:1.8;word-break:break-word}
+.eq-l1{display:block}
+.eq-ltr{display:block;direction:ltr;unicode-bidi:isolate;text-align:left;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.eq-ltr sup{font-size:.72em}
 </style>
 </head>
 <body data-page="unit" data-slug="riwaq-narges" data-unit="u1">
@@ -2169,6 +2184,127 @@ textarea.inp{min-height:92px;resize:vertical}
     });
   }
 
+  /* ---------- bank finance calculator (project pages) ---------- */
+  var CBE_RATE = 21;   /* CBE overnight lending rate, effective 1 Nov 2026 (cbe.org.eg) */
+
+  function amortize(loan, annualRate, years) {
+    var n = Math.round(years * 12);
+    var r = annualRate / 100 / 12;
+    var monthly = r > 0 ? loan * r / (1 - Math.pow(1 + r, -n)) : loan / n;
+    var total = monthly * n;
+    return { n: n, monthly: monthly, total: total, interest: total - loan, r: r };
+  }
+
+  function renderFinance() {
+    var host = q('#p-fin');
+    var p = PROJ[SLUG];
+    if (!host || !p) { return; }
+    var pool = openOf(p);
+    if (!pool.length) { return; }
+    var cur = pool[0];
+
+    function optHTML() {
+      return pool.map(function (u) {
+        return '<option value="' + esc(u.id) + '"' + (u.id === cur.id ? ' selected' : '') + '>' +
+          esc(u.label) + ' — ' + nf(u.price) + ' ج.م</option>';
+      }).join('');
+    }
+
+    host.innerHTML =
+      '<div class="calc-head">' +
+      '<div class="calc-intro"><span class="kicker">تمويل بنكي</span><h2>احسب قسط التمويل البنكي</h2>' +
+      '<p class="muted">نفس سعر الوحدة، بس بفايدة بنكية على المتبقي. عدّل المقدم والمدة والفايدة، والنتيجة تقدير.</p></div>' +
+      '<div class="calc-pick"><label for="pf-unit">الوحدة</label><select id="pf-unit">' + optHTML() + '</select></div>' +
+      '</div>' +
+      '<div class="calc-grid">' +
+      '<div class="calc-in">' +
+      '<div class="calc-row"><label for="pf-down"><span>نسبة المقدم</span><b id="pf-downv">10%</b></label>' +
+      '<input id="pf-down" type="range" dir="ltr" min="5" max="40" step="1" value="10">' +
+      '<div class="calc-presets">' + [10, 15, 20, 25, 30].map(function (v) {
+        return '<button type="button" data-t="pf-down" data-v="' + v + '">' + v + '%</button>';
+      }).join('') + '</div></div>' +
+      '<div class="calc-row"><label for="pf-years"><span>مدة التمويل</span><b id="pf-yearsv">10 سنة</b></label>' +
+      '<input id="pf-years" type="range" dir="ltr" min="1" max="30" step="1" value="10">' +
+      '<div class="calc-presets">' + [5, 10, 15, 20].map(function (v) {
+        return '<button type="button" data-t="pf-years" data-v="' + v + '">' + v + ' سنة</button>';
+      }).join('') + '</div></div>' +
+      '<div class="calc-row"><label for="pf-rate"><span>الفايدة السنوية</span><b id="pf-ratev">' + CBE_RATE + '%</b></label>' +
+      '<input id="pf-rate" type="range" dir="ltr" min="10" max="35" step="0.5" value="' + CBE_RATE + '">' +
+      '<div class="calc-presets">' + [18, 21, 24, 27].map(function (v) {
+        return '<button type="button" data-t="pf-rate" data-v="' + v + '">' + v + '%</button>';
+      }).join('') + '</div></div>' +
+      '<p class="calc-hint">الفايدة الافتراضية ' + CBE_RATE + '% هي سعر الإقراض لليلة واحدة من البنك المركزي المصري (ساري من 1 نوفمبر 2026). البنك بيضيف هامشه، والفايدة الفعلية بتتحدد حسب البنك ومدة التمويل.</p>' +
+      '</div>' +
+      '<div class="calc-out">' +
+      '<div class="calc-big"><span>القسط الشهري التقديري (تمويل بنكي)</span><b id="pf-monthly">—</b><i>ج.م / شهر</i></div>' +
+      '<ul class="calc-math">' +
+      '<li><span>سعر الوحدة</span><b id="pf-price">—</b></li>' +
+      '<li><span>المقدم <i id="pf-pct">—</i></span><b id="pf-dp">—</b></li>' +
+      '<li><span>مبلغ التمويل</span><b id="pf-loan">—</b></li>' +
+      '<li><span>عدد الأقساط</span><b id="pf-months">—</b></li>' +
+      '<li><span>إجمالي الفايدة</span><b id="pf-interest">—</b></li>' +
+      '<li><span>إجمالي المدفوع (مقدم + أقساط)</span><b id="pf-total">—</b></li>' +
+      '</ul>' +
+      '<p class="calc-eq" id="pf-eq">—</p>' +
+      '<a class="btn btn-wa" id="pf-wa" href="#">' + WA_ICO + ' اسأل عن التمويل على واتساب</a>' +
+      '</div></div>' +
+      '<p class="fine">الحساب بطريقة الفايدة المتناقصة (قسط ثابت) وبدون رسوم إدارية أو تأمين أو مصاريف بنك. ' +
+      'الفايدة الافتراضية ' + CBE_RATE + '% هي سعر الإقراض لليلة واحدة من البنك المركزي المصري الساري من 1 نوفمبر 2026، والبنك بيضيف عليها هامشه ويحدد الفايدة الفعلية. ' +
+      'الأرقام تقديرية، والبنك هو اللي بيحدد القسط النهائي والرسوم. الفايدة محسوبة على المتبقي بعد المقدم، وآخر قسط يتعدّل بفارق التقريب بالجنيه.</p>';
+
+    var down = q('#pf-down', host), yrs = q('#pf-years', host), rate = q('#pf-rate', host);
+
+    function paint() {
+      var price = cur.price;
+      var d = Number(down.value), y = Number(yrs.value), rt = Number(rate.value);
+      var dp = Math.round(price * d / 100);
+      var loan = price - dp;
+      var a = amortize(loan, rt, y);
+      var monthly = Math.round(a.monthly);
+      var total = monthly * a.n;
+      var interest = total - loan;
+      q('#pf-downv', host).textContent = d + '%';
+      q('#pf-yearsv', host).textContent = y + ' سنة';
+      q('#pf-ratev', host).textContent = rt + '%';
+      q('#pf-monthly', host).textContent = nf(monthly);
+      q('#pf-price', host).textContent = nf(price) + ' ج.م';
+      q('#pf-pct', host).textContent = '(' + d + '%)';
+      q('#pf-dp', host).textContent = nf(dp) + ' ج.م';
+      q('#pf-loan', host).textContent = nf(loan) + ' ج.م';
+      q('#pf-months', host).textContent = a.n + ' قسط (' + y + ' سنة)';
+      q('#pf-interest', host).textContent = nf(interest) + ' ج.م';
+      q('#pf-total', host).textContent = nf(dp + total) + ' ج.م';
+      q('#pf-eq', host).innerHTML =
+        '<span class="eq-l1">الفايدة الشهرية = <bdi dir="ltr">' + rt + '%</bdi> ÷ 12 = <bdi dir="ltr">' + (rt / 12).toFixed(2) + '%</bdi></span>' +
+        '<span class="eq-ltr" dir="ltr">' + nf(loan) + ' × ' + (rt / 12 / 100).toFixed(5) + ' ÷ (1 − (1 + ' +
+        (rt / 12 / 100).toFixed(5) + ')<sup>−' + a.n + '</sup>) = ' + nf(monthly) + ' ج.م</span>';
+      var w = q('#pf-wa', host);
+      if (w) {
+        w.setAttribute('href', wa('مرحبًا ' + (B.broker || '') + '، عايز أعرف التمويل البنكي لوحدة ' + cur.label +
+          ' في مشروع ' + p.name + ' بمقدم ' + d + '% ومدة ' + y + ' سنة وفايدة ' + rt + '%.'));
+      }
+      host.setAttribute('data-monthly', monthly);
+    }
+
+    down.addEventListener('input', paint);
+    yrs.addEventListener('input', paint);
+    rate.addEventListener('input', paint);
+    host.addEventListener('click', function (e) {
+      var btn = e.target && e.target.closest ? e.target.closest('.calc-presets button') : null;
+      if (!btn) { return; }
+      var t = q('#' + btn.getAttribute('data-t'), host);
+      if (t) { t.value = btn.getAttribute('data-v'); paint(); }
+    });
+    var sel = q('#pf-unit', host);
+    if (sel) {
+      sel.addEventListener('change', function () {
+        pool.forEach(function (u) { if (u.id === sel.value) { cur = u; } });
+        paint();
+      });
+    }
+    paint();
+  }
+
   /* ---------- boot ---------- */
   function boot() {
     paintCounts();
@@ -2177,6 +2313,7 @@ textarea.inp{min-height:92px;resize:vertical}
     if (PAGE === 'favorites') { renderFavorites(); }
     if (PAGE === 'compare') { renderCompare(); }
     if (PAGE === 'add') { renderAdd(); }
+    if (PAGE === 'project') { renderFinance(); }
     var main = q('#main');
     if (main && window.MutationObserver) {
       var busy = false;
