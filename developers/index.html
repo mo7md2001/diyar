@@ -528,6 +528,24 @@ textarea.inp{min-height:92px;resize:vertical}
 
 /* hidden must win over .grid's display */
 #results[hidden],#a-results[hidden],.map-wrap[hidden]{display:none!important}
+
+/* compare: stacked cards on phones, table from 700px up */
+.cmp-cards{display:grid;gap:12px}
+@media(min-width:700px){.cmp-cards{display:none}}
+@media(max-width:699px){.cmp-scroll{display:none}}
+.cmp-card{background:var(--paper2);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.cmp-card-head{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:10px;position:relative}
+.cmp-card-head a{display:block;min-width:0;flex:1}
+.cmp-card-head a b{display:block;font-size:15.5px;line-height:1.4}
+.cmp-card-head a span{display:block;font-size:12.5px;color:var(--muted)}
+.cmp-card-head .cmp-x{position:static;margin-inline-start:auto;order:-1}
+.cmp-rows{display:grid;gap:7px}
+.cmp-row{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:13.5px}
+.cmp-row span{color:var(--muted);font-size:12.5px;flex:none}
+.cmp-row b{font-weight:600;text-align:end;min-width:0}
+.cmp-row b a{text-decoration:underline;text-decoration-color:var(--line)}
+.cmp-card-foot{margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.cmp-card-foot .btn{width:100%}
 </style>
 </head>
 <body data-page="developers" data-slug="">
@@ -1964,6 +1982,23 @@ textarea.inp{min-height:92px;resize:vertical}
         '</th>';
     }).join('') + '</tr>';
 
+    function pairs(r) {
+      return [
+        ['المشروع', '<a href="' + projHref(r.p) + '">' + esc(r.p.name) + '</a>'],
+        ['المنطقة', esc(areaOf(r.p).name) + ' · ' + esc(r.p.district || '')],
+        ['المطور', esc(devOf(r.p).name)],
+        ['نوع الوحدة', esc(unitType(r.u))],
+        ['المساحة', r.u.area + ' م²'],
+        ['السعر', '<b>' + nf(r.u.price) + '</b> ج.م'],
+        ['سعر المتر', nf(r.pl.perM2) + ' ج.م'],
+        ['المقدم', r.u.downPayment + '% · ' + nf(r.pl.down) + ' ج.م'],
+        ['القسط الشهري', '<b>' + nf(r.pl.monthly) + '</b> ج.م'],
+        ['مدة السداد', r.u.planYears + ' سنة · ' + r.pl.months + ' شهر'],
+        ['سنة التسليم', String(r.u.deliveryYear)],
+        ['حالة الوحدة', r.u.status === 'sold' ? 'تم البيع' : (r.u.status === 'reserved' ? 'محجوز' : 'متاحة')]
+      ];
+    }
+
     var body =
       row('المشروع', function (r) { return '<a href="' + projHref(r.p) + '">' + esc(r.p.name) + '</a>'; }) +
       row('المنطقة', function (r) { return esc(areaOf(r.p).name) + '<i class="cmp-sub">' + esc(r.p.district || '') + '</i>'; }) +
@@ -1979,14 +2014,31 @@ textarea.inp{min-height:92px;resize:vertical}
       row('حالة الوحدة', function (r) {
         return r.u.status === 'sold' ? 'تم البيع' : (r.u.status === 'reserved' ? 'محجوز' : 'متاحة');
       }) +
-      row('', function (r) {
-        return '<a class="btn btn-wa" href="' + wa('مرحبًا ' + (B.broker || '') + '، أقارن بين وحدات ومحتاج أعرف تفاصيل ' +
-          r.u.label + ' في مشروع ' + r.p.name + '.') + '">' + WA_ICO + ' اسأل</a>';
-      });
+      row('', function (r) { return waBtn(r); });
+
+    function waBtn(r) {
+      return '<a class="btn btn-wa" href="' + wa('مرحبًا ' + (B.broker || '') + '، أقارن بين وحدات ومحتاج أعرف تفاصيل ' +
+        r.u.label + ' في مشروع ' + r.p.name + '.') + '">' + WA_ICO + ' اسأل</a>';
+    }
+
+    /* phone: one stacked card per unit, no sideways scrolling */
+    var cards = rows.map(function (r) {
+      return '<article class="cmp-card">' +
+        '<div class="cmp-card-head">' +
+        '<button type="button" class="cmp-x js-rm" data-p="' + esc(r.p.id) + '" data-u="' + esc(r.u.id) + '" aria-label="إزالة من المقارنة">×</button>' +
+        '<a href="' + unitHref(r.p, r.u) + '"><b>' + esc(r.u.label) + '</b><span>' + esc(r.p.name) + '</span></a>' +
+        (r.p.sample ? '<span class="pill pill-sample">نموذج</span>' : '') +
+        '</div><div class="cmp-rows">' +
+        pairs(r).map(function (kv) {
+          return '<div class="cmp-row"><span>' + kv[0] + '</span><b>' + kv[1] + '</b></div>';
+        }).join('') +
+        '</div><div class="cmp-card-foot">' + waBtn(r) + '</div></article>';
+    }).join('');
 
     host.innerHTML = '<div class="cmp-head"><p class="muted">المقارنة بين ' +
       arCount(rows.length, 'وحدة واحدة', 'وحدتين', 'وحدات', 'وحدة') + '. الأرقام كلها استرشادية وبتتأكد من المطور قبل التعاقد.</p>' +
       '<button type="button" class="btn btn-ghost js-clear">مسح المقارنة</button></div>' +
+      '<div class="cmp-cards">' + cards + '</div>' +
       '<div class="cmp-scroll"><table class="cmp"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
       '<p class="fine">الأسعار وخطط السداد ومواعيد التسليم استرشادية، وقابلة للتغيير من المطور دون إشعار، ويتم تأكيدها كتابيًا من المطور عند الطلب. القسط الشهري تقديري ومحسوب على باقي السعر مقسومًا على عدد أشهر السداد.</p>';
 
